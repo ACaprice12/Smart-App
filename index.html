@@ -19,6 +19,19 @@
     h1, h2 { line-height: 1.2; }
     h1 { margin: 0 0 1.25rem; font-size: clamp(1.65rem, 5vw, 2.1rem); }
     h2 { margin: 0 0 1rem; font-size: 1.25rem; }
+    .brand-title {
+      position: fixed;
+      top: 1rem;
+      left: 1.25rem;
+      z-index: 1000;
+      margin: 0;
+      color: #e11d48;
+      font-size: clamp(0.75rem, 2vw, 1rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
     .app-heart-title {
       position: relative;
       display: inline-flex;
@@ -46,7 +59,7 @@
       right: 0;
       bottom: 3px;
       height: 10px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='10' viewBox='0 0 90 10'%3E%3Cpath d='M0 5h25l4-3 4 6 5-8 5 5h47' fill='none' stroke='%23e11d48' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='10' viewBox='0 0 90 10'%3E%3Cpath d='M0 5h25l4-3 4 6 5-8 5 5h47' fill='none' stroke='%23e11d48' stroke-width='1.5'/%3E%3C/svg%3E");
       background-repeat: repeat-x;
       background-size: 90px 10px;
       animation: ecg-sweep 1s linear infinite;
@@ -100,6 +113,7 @@
     a:focus-visible { outline: 3px solid #1b6fc2; outline-offset: 3px; }
     @media (max-width: 30rem) {
       body { padding: 0.75rem; }
+      .brand-title { top: 0.65rem; left: 0.75rem; }
       section, .panel { padding: 1rem; }
       dl, .result-row { grid-template-columns: 1fr; gap: 0.15rem; }
       .result-date { grid-column: 1; }
@@ -107,6 +121,7 @@
   </style>
 </head>
 <body>
+  <div class="brand-title" aria-label="HeartWise">H·E·A·R·T·W·I·S·E</div>
   <main>
     <h1 id="page-title" class="app-heart-title">
       <span>Heart Disease Prevention and Wellness</span>
@@ -165,7 +180,7 @@
     var signOut = document.getElementById("sign-out");
     if (signOut) {
       signOut.addEventListener("click", function (event) {
-        event.preventDefault();
+        event.preventEvent();
         sessionStorage.clear();
         location.href = "./";
       });
@@ -178,7 +193,6 @@
       document.getElementById("gender").textContent = patient.gender || "Not recorded";
       document.getElementById("birth-date").textContent = patient.birthDate || "Not recorded";
       document.getElementById("age").textContent = formatAge(patient.birthDate);
-      document.getElementById("page-title").classList.add("is-signed-in");
       document.title = "Heart Disease Prevention and Wellness";
     }
 
@@ -208,7 +222,7 @@
     function belongsToPatient(observation, patientId) {
       var reference = observation.subject && observation.subject.reference;
       return !!reference && (reference === "Patient/" + patientId
-        || reference.slice(-("Patient/" + patientId).length) === "Patient/" + patientId);
+        || reference.slice(-( "Patient/" + patientId).length) === "Patient/" + patientId);
     }
 
     function hasRequestedCode(observation, codes) {
