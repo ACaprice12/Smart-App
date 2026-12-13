@@ -112,6 +112,14 @@
     .education-card p { margin: 0; }
     .education-list { margin: 0; padding-left: 1.25rem; }
     .education-list li + li { margin-top: 0.5rem; }
+    .assessment-table { width: 100%; border-collapse: collapse; }
+    .assessment-table th, .assessment-table td { padding: 0.75rem 0.5rem; border-bottom: 1px solid #e3e8ee; text-align: left; }
+    .assessment-table thead th { font-size: 0.9rem; }
+    .assessment-table th[scope="row"] { font-weight: 500; }
+    .assessment-table td:not(:first-child), .assessment-table thead th:not(:first-child) { width: 4.5rem; text-align: center; }
+    .assessment-table input { width: 1rem; height: 1rem; }
+    .assessment-table tfoot td { border-bottom: 0; padding-top: 1rem; }
+    #assessment-result { margin: 0.75rem 0 0; font-weight: 650; }
     .muted { color: #44515e; }
     .error { padding: 0.85rem 1rem; border-left: 4px solid #a32626; background: #fff; color: #681919; }
     .status { margin: 0.75rem 0; }
@@ -174,6 +182,57 @@
         <p id="share-status" class="muted"></p>
         <textarea id="share-link" hidden readonly></textarea>
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+      </section>
+      <section aria-labelledby="assessment-heading">
+        <h2 id="assessment-heading">Heart Health Risk Assessment</h2>
+        <p class="muted">Answer each question based on your health and habits. This simple self-check is for education only and is not a validated clinical risk score or diagnosis.</p>
+        <form id="assessment-form">
+          <table class="assessment-table">
+            <thead>
+              <tr><th scope="col">Question</th><th scope="col">Yes</th><th scope="col">No</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" id="risk-question-1">Do you have a history of high blood pressure?</th>
+                <td><label><input type="radio" name="risk-1" value="yes" required aria-labelledby="risk-question-1 risk-yes-1"><span id="risk-yes-1">Yes</span></label></td>
+                <td><label><input type="radio" name="risk-1" value="no" required aria-labelledby="risk-question-1 risk-no-1"><span id="risk-no-1">No</span></label></td>
+              </tr>
+              <tr>
+                <th scope="row" id="risk-question-2">Have you been told you have high cholesterol?</th>
+                <td><label><input type="radio" name="risk-2" value="yes" required aria-labelledby="risk-question-2 risk-yes-2"><span id="risk-yes-2">Yes</span></label></td>
+                <td><label><input type="radio" name="risk-2" value="no" required aria-labelledby="risk-question-2 risk-no-2"><span id="risk-no-2">No</span></label></td>
+              </tr>
+              <tr>
+                <th scope="row" id="risk-question-3">Do you currently smoke?</th>
+                <td><label><input type="radio" name="risk-3" value="yes" required aria-labelledby="risk-question-3 risk-yes-3"><span id="risk-yes-3">Yes</span></label></td>
+                <td><label><input type="radio" name="risk-3" value="no" required aria-labelledby="risk-question-3 risk-no-3"><span id="risk-no-3">No</span></label></td>
+              </tr>
+              <tr>
+                <th scope="row" id="risk-question-4">Do you get less than 150 minutes of moderate activity per week?</th>
+                <td><label><input type="radio" name="risk-4" value="yes" required aria-labelledby="risk-question-4 risk-yes-4"><span id="risk-yes-4">Yes</span></label></td>
+                <td><label><input type="radio" name="risk-4" value="no" required aria-labelledby="risk-question-4 risk-no-4"><span id="risk-no-4">No</span></label></td>
+              </tr>
+              <tr>
+                <th scope="row" id="risk-question-5">Do you have a family history of heart disease?</th>
+                <td><label><input type="radio" name="risk-5" value="yes" required aria-labelledby="risk-question-5 risk-yes-5"><span id="risk-yes-5">Yes</span></label></td>
+                <td><label><input type="radio" name="risk-5" value="no" required aria-labelledby="risk-question-5 risk-no-5"><span id="risk-no-5">No</span></label></td>
+              </tr>
+              <tr>
+                <th scope="row" id="risk-question-6">Would you describe your eating habits as not heart-healthy?</th>
+                <td><label><input type="radio" name="risk-6" value="yes" required aria-labelledby="risk-question-6 risk-yes-6"><span id="risk-yes-6">Yes</span></label></td>
+                <td><label><input type="radio" name="risk-6" value="no" required aria-labelledby="risk-question-6 risk-no-6"><span id="risk-no-6">No</span></label></td>
+              </tr>
+              <tr>
+                <th scope="row" id="risk-question-7">Have you been diagnosed with diabetes?</th>
+                <td><label><input type="radio" name="risk-7" value="yes" required aria-labelledby="risk-question-7 risk-yes-7"><span id="risk-yes-7">Yes</span></label></td>
+                <td><label><input type="radio" name="risk-7" value="no" required aria-labelledby="risk-question-7 risk-no-7"><span id="risk-no-7">No</span></label></td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr><td colspan="3"><button type="submit">See assessment</button><p id="assessment-result" role="status" aria-live="polite">Complete all questions to see your result.</p></td></tr>
+            </tfoot>
+          </table>
+        </form>
       </section>
       <section aria-labelledby="learn-heading">
         <h2 id="learn-heading">Learn: understand your numbers</h2>
@@ -243,6 +302,20 @@
       createHealthLink(summary).catch(function (error) {
         document.getElementById("share-status").textContent = error.message || String(error);
       });
+    });
+
+    document.getElementById("assessment-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var answers = document.querySelectorAll('#assessment-form input[type="radio"]:checked');
+      var yesCount = Array.prototype.filter.call(answers, function (answer) {
+        return answer.value === "yes";
+      }).length;
+      var result = document.getElementById("assessment-result");
+      if (yesCount >= 3) {
+        result.textContent = "Your answers include three or more factors associated with heart disease and may indicate increased risk. Consider discussing your results and prevention options with a healthcare professional.";
+      } else {
+        result.textContent = "Fewer than three listed factors were selected. This does not mean you have no risk; continue monitoring your health and discuss preventive care with a healthcare professional.";
+      }
     });
 
     function showPatient(patient) {
