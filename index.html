@@ -109,6 +109,9 @@
     .muted { color: #44515e; }
     .error { padding: 0.85rem 1rem; border-left: 4px solid #a32626; background: #fff; color: #681919; }
     .status { margin: 0.75rem 0; }
+    button, textarea { font: inherit; }
+    textarea { width: 100%; min-height: 6rem; }
+    #qr { display: none; margin-top: 0.75rem; }
     a { color: #0759a5; text-underline-offset: 0.15em; }
     a:focus-visible { outline: 3px solid #1b6fc2; outline-offset: 3px; }
     @media (max-width: 30rem) {
@@ -158,6 +161,14 @@
           <div class="result-row"><div class="result-label">LDL</div><div class="result-value" id="ldl-value">Not recorded</div><div class="result-date" id="ldl-date"></div></div>
         </div>
       </section>
+      <section aria-labelledby="health-link-heading">
+        <h2 id="health-link-heading">SMART Health Link</h2>
+        <p class="muted">Creates an encrypted International Patient Summary that you can scan or copy.</p>
+        <p><button id="share" type="button">Create health link</button></p>
+        <p id="share-status" class="muted"></p>
+        <textarea id="share-link" hidden readonly></textarea>
+        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+      </section>
       <p><a href="./" id="sign-out">Sign out</a></p>
     </div>
     <p id="error" class="error" role="alert" hidden></p>
@@ -166,12 +177,16 @@
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
+    var summary = null;
 
     FHIR.oauth2.ready()
       .then(function (client) {
         return client.patient.read().then(function (patient) {
           showPatient(patient);
-          return loadObservations(client, client.patient.id);
+          return loadSummary(client, patient.id).then(function (data) {
+            summary = data;
+            return loadObservations(client, patient.id);
+          });
         });
       })
       .catch(function () {
@@ -186,6 +201,12 @@
         location.href = "./";
       });
     }
+
+    document.getElementById("share").addEventListener("click", function () {
+      createHealthLink(summary).catch(function (error) {
+        document.getElementById("share-status").textContent = error.message || String(error);
+      });
+    });
 
     function showPatient(patient) {
       document.getElementById("signed-out").hidden = true;
@@ -304,6 +325,147 @@
       if (!value) return "";
       var parsed = new Date(value);
       return isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString();
+    }
+
+    function loadSummary(client, patientId) {
+      return Promise.all([
+        client.patient.read(),
+        search(client, "Condition", patientId),
+        search(client, "AllergyIntolerance", patientId),
+        search(client, "MedicationRequest", patientId),
+        search(client, "Immunization", patientId),
+        search(client, "Observation", patientId)
+      ]).then(function (rows) {
+        return {
+          patient: rows[0],
+          problems: rows[1],
+          allergies: rows[2],
+          medications: rows[3],
+          immunizations: rows[4],
+          results: rows[5]
+        };
+      });
+    }
+
+    function search(client, type, patientId) {
+      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
+        .then(function (bundle) {
+          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+        })
+        .catch(function () { return []; });
+    }
+
+    async function createHealthLink(data) {
+      if (!data) throw new Error("The patient summary is still loading.");
+      var status = document.getElementById("share-status");
+      status.textContent = "Encrypting the summary…";
+      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      var bundle = ipsBundle(data);
+      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
+      var key = base64url(keyBytes);
+      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
+        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
+        .encrypt(keyBytes);
+
+      status.textContent = "Hosting the encrypted file…";
+      var created = await fetch("https://api.vaxx.link/api/shl", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
+      var shl = await created.json();
+      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
+        method: "POST",
+        headers: {
+          "content-type": "application/fhir+json",
+          authorization: "Bearer " + shl.managementToken
+        },
+        body: token
+      });
+      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
+
+      var payload = {
+        url: "https://api.vaxx.link/api/shl/" + shl.id,
+        key: key,
+        label: "International Patient Summary"
+      };
+      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
+      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
+      var box = document.getElementById("share-link");
+      box.hidden = false;
+      box.value = viewer;
+      drawQr(viewer);
+      status.textContent = "Scan this code, or copy the link.";
+    }
+
+    function drawQr(text) {
+      var holder = document.getElementById("qr");
+      holder.style.display = "block";
+      holder.textContent = "";
+      new QRCode(holder, {
+        text: text,
+        width: 240,
+        height: 240,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+    }
+
+    function ipsBundle(data) {
+      var patient = data.patient;
+      var entries = [entry(patient)];
+      var problems = data.problems.map(entry);
+      var allergies = data.allergies.map(entry);
+      var medications = data.medications.map(entry);
+      var immunizations = data.immunizations.map(entry);
+      var results = data.results.map(entry);
+      entries = entries.concat(problems, allergies, medications, immunizations, results);
+      var composition = {
+        resourceType: "Composition",
+        status: "final",
+        type: loinc("60591-5", "Patient summary Document"),
+        subject: { reference: "urn:uuid:" + patient.id },
+        date: new Date().toISOString(),
+        title: "International Patient Summary",
+        author: [{ display: "SMART Patient App" }],
+        section: [
+          section("Problems", "11450-4", problems),
+          section("Allergies and intolerances", "48765-2", allergies),
+          section("Medications", "10160-0", medications),
+          section("Immunizations", "11369-6", immunizations),
+          section("Results", "30954-2", results)
+        ]
+      };
+      entries.unshift(entry(composition));
+      return {
+        resourceType: "Bundle",
+        type: "document",
+        timestamp: new Date().toISOString(),
+        entry: entries
+      };
+    }
+
+    function entry(resource) {
+      if (!resource.id) resource.id = crypto.randomUUID();
+      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
+    }
+
+    function section(title, code, entries) {
+      var section = { title: title, code: loinc(code, title) };
+      if (entries.length) section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
+      else section.emptyReason = { text: "No information available" };
+      return section;
+    }
+
+    function loinc(code, display) {
+      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
+    }
+
+    function base64url(value) {
+      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+      var binary = "";
+      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     }
 
     function showError(message) {
