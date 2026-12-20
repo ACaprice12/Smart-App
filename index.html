@@ -121,6 +121,18 @@
     .result-label { font-weight: 650; }
     .result-value { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
     .result-date { grid-column: 2; color: #44515e; font-size: 0.9rem; }
+    .medication-group + .medication-group { margin-top: 1.25rem; }
+    .medication-group h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+    .medication-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
+    .medication-card { padding: 1rem; border: 1px solid #d9e0e7; border-left: 4px solid #0f766e; border-radius: 0.65rem; background: #f8fdfc; }
+    .medication-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+    .medication-card h4 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+    .medication-status { flex: 0 0 auto; padding: 0.15rem 0.55rem; border-radius: 999px; background: #d7f3ed; color: #115e59; font-size: 0.8rem; font-weight: 650; }
+    .medication-status-other { background: #edf0f3; color: #44515e; }
+    .medication-details { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.75rem; margin: 0.75rem 0 0; font-size: 0.9rem; }
+    .medication-details dt { font-weight: 650; }
+    .medication-details dd { overflow-wrap: anywhere; }
+    .medication-note { margin-bottom: 0; }
     .education-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
     .education-card { margin: 0; padding: 1rem; border: 1px solid #e3e8ee; border-radius: 0.6rem; }
     .education-card h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
@@ -182,6 +194,20 @@
           <dt>Birth date</dt><dd id="birth-date">Not recorded</dd>
           <dt>Age</dt><dd id="age">Not recorded</dd>
         </dl>
+      </section>
+      <section aria-labelledby="medications-heading">
+        <h2 id="medications-heading">Medications</h2>
+        <p id="medications-error" class="error" role="alert" hidden>Medication requests could not be loaded. Please try again later or confirm your medication list with your healthcare professional.</p>
+        <p id="medications-empty" class="muted" hidden>No medication requests are listed in this patient record.</p>
+        <div id="active-medications" class="medication-group" hidden>
+          <h3>Active requests</h3>
+          <div class="medication-grid"></div>
+        </div>
+        <div id="other-medications" class="medication-group" hidden>
+          <h3>Other requests</h3>
+          <div class="medication-grid"></div>
+        </div>
+        <p class="muted medication-note">This list shows medication requests available in the patient record and may not be a complete or current list of medicines being taken. Confirm medications with your healthcare professional.</p>
       </section>
       <section aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
@@ -298,6 +324,7 @@
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
+    var medicationLoadFailed = false;
 
     FHIR.oauth2.ready()
       .then(function (client) {
@@ -305,6 +332,7 @@
           showPatient(patient);
           return loadSummary(client, patient.id).then(function (data) {
             summary = data;
+            renderMedications(data.medications);
             return loadObservations(client, patient.id);
           });
         });
@@ -454,8 +482,112 @@
       document.getElementById(id + "-date").textContent = date ? "Date: " + date : "";
     }
 
+    function renderMedications(medications) {
+      var activeGroup = document.getElementById("active-medications");
+      var otherGroup = document.getElementById("other-medications");
+      var activeGrid = activeGroup.querySelector(".medication-grid");
+      var otherGrid = otherGroup.querySelector(".medication-grid");
+      var records = Array.isArray(medications) ? medications : [];
+      var active = records.filter(function (medication) { return medication.status === "active"; });
+      var other = records.filter(function (medication) { return medication.status !== "active"; });
+
+      document.getElementById("medications-error").hidden = !medicationLoadFailed;
+      document.getElementById("medications-empty").hidden = medicationLoadFailed || records.length > 0;
+      activeGroup.hidden = active.length === 0;
+      otherGroup.hidden = other.length === 0;
+      active.forEach(function (medication) { activeGrid.appendChild(createMedicationCard(medication)); });
+      other.forEach(function (medication) { otherGrid.appendChild(createMedicationCard(medication)); });
+    }
+
+    function createMedicationCard(medication) {
+      var card = document.createElement("article");
+      card.className = "medication-card";
+
+      var heading = document.createElement("div");
+      heading.className = "medication-card-heading";
+      var name = document.createElement("h4");
+      name.textContent = medicationName(medication);
+      var status = document.createElement("span");
+      status.className = "medication-status" + (medication.status === "active" ? "" : " medication-status-other");
+      status.textContent = medicationStatus(medication.status);
+      heading.appendChild(name);
+      heading.appendChild(status);
+      card.appendChild(heading);
+
+      var details = document.createElement("dl");
+      details.className = "medication-details";
+      var instructions = medicationInstructions(medication);
+      if (instructions) appendMedicationDetail(details, "Directions", instructions);
+      if (medication.authoredOn) {
+        appendMedicationDetail(details, "Requested", formatDisplayDate(medication.authoredOn));
+      }
+      if (details.children.length) card.appendChild(details);
+      return card;
+    }
+
+    function medicationName(medication) {
+      var concept = medication.medicationCodeableConcept;
+      if (concept) {
+        if (concept.text) return concept.text;
+        var coding = Array.isArray(concept.coding) ? concept.coding : [];
+        for (var i = 0; i < coding.length; i += 1) {
+          if (coding[i].display || coding[i].code) return coding[i].display || coding[i].code;
+        }
+      }
+      var reference = medication.medicationReference;
+      return (reference && reference.display) || "Medication name not recorded";
+    }
+
+    function medicationStatus(value) {
+      var labels = {
+        active: "Active",
+        "on-hold": "On hold",
+        completed: "Completed",
+        stopped: "Stopped",
+        cancelled: "Cancelled",
+        "entered-in-error": "Entered in error",
+        draft: "Draft",
+        unknown: "Unknown"
+      };
+      return labels[value] || "Status not recorded";
+    }
+
+    function codeText(codeable) {
+      if (!codeable) return "";
+      if (codeable.text) return codeable.text;
+      var coding = Array.isArray(codeable.coding) ? codeable.coding : [];
+      return coding.length ? (coding[0].display || coding[0].code || "") : "";
+    }
+
+    function medicationInstructions(medication) {
+      var dosage = Array.isArray(medication.dosageInstruction) ? medication.dosageInstruction : [];
+      return dosage.map(function (instruction) {
+        if (instruction.text) return instruction.text;
+        var parts = [];
+        var dose = instruction.doseAndRate && instruction.doseAndRate[0];
+        if (dose && dose.doseQuantity) parts.push(formatQuantity(dose.doseQuantity));
+        if (instruction.route) parts.push(codeText(instruction.route));
+        var timing = instruction.timing && instruction.timing.code;
+        if (timing) parts.push(timing.text || codeText(timing));
+        return parts.join(" · ");
+      }).filter(Boolean).join("; ");
+    }
+
+    function appendMedicationDetail(list, label, value) {
+      var term = document.createElement("dt");
+      term.textContent = label;
+      var description = document.createElement("dd");
+      description.textContent = value;
+      list.appendChild(term);
+      list.appendChild(description);
+    }
+
     function resultDate(observation) {
       var value = observation.effectiveDateTime || observation.issued;
+      return formatDisplayDate(value);
+    }
+
+    function formatDisplayDate(value) {
       if (!value) return "";
       var parsed = new Date(value);
       return isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString();
@@ -466,7 +598,7 @@
         client.patient.read(),
         search(client, "Condition", patientId),
         search(client, "AllergyIntolerance", patientId),
-        search(client, "MedicationRequest", patientId),
+        search(client, "MedicationRequest", patientId, function () { medicationLoadFailed = true; }),
         search(client, "Immunization", patientId),
         search(client, "Observation", patientId)
       ]).then(function (rows) {
@@ -481,12 +613,15 @@
       });
     }
 
-    function search(client, type, patientId) {
+    function search(client, type, patientId, onError) {
       return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
         .then(function (bundle) {
           return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
         })
-        .catch(function () { return []; });
+        .catch(function (error) {
+          if (onError) onError(error);
+          return [];
+        });
     }
 
     async function createHealthLink(data) {
