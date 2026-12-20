@@ -229,6 +229,8 @@
           <div class="result-row"><div class="result-label">LDL</div><div class="result-value" id="ldl-value">Not recorded</div><div class="result-date" id="ldl-date"></div></div>
           <div class="result-row"><div class="result-label">Triglycerides</div><div class="result-value" id="triglycerides-value">Not recorded</div><div class="result-date" id="triglycerides-date"></div></div>
           <div class="result-row"><div class="result-label">Total cholesterol</div><div class="result-value" id="total-cholesterol-value">Not recorded</div><div class="result-date" id="total-cholesterol-date"></div></div>
+          <div class="result-row"><div class="result-label">Diabetes diagnosis</div><div class="result-value" id="diabetes-value">No active diagnosis recorded</div><div class="result-date" id="diabetes-date"></div></div>
+          <div class="result-row"><div class="result-label">Smoking status</div><div class="result-value" id="smoking-status-value">Not recorded</div><div class="result-date" id="smoking-status-date"></div></div>
         </div>
       </section>
       <section aria-labelledby="health-link-heading">
@@ -348,7 +350,7 @@
             summary = data;
             renderHeartProblems(data.problems);
             renderMedications(data.medications);
-            return loadObservations(client, patient.id);
+            return loadObservations(client, patient.id, data.problems);
           });
         });
       })
@@ -395,7 +397,7 @@
       document.title = "Heart Disease Prevention and Wellness";
     }
 
-    function loadObservations(client, patientId) {
+    function loadObservations(client, patientId, conditions) {
       var codes = resultObservationCodes();
       var query = "Observation?patient=" + encodeURIComponent(patientId)
         + "&code=" + encodeURIComponent(codes.join(",")) + "&_count=100&_sort=-date";
@@ -409,15 +411,16 @@
         document.getElementById("loading").hidden = true;
         recentResultsLoadFailed = false;
         updateResultsError();
+        showResults(observations, conditions);
         if (!observations.length) {
           document.getElementById("empty-state").hidden = false;
           return;
         }
-        showResults(observations);
       }).catch(function () {
         document.getElementById("loading").hidden = true;
         recentResultsLoadFailed = true;
         updateResultsError();
+        showResults([], conditions);
       });
     }
 
@@ -472,13 +475,14 @@
       return String(quantity.value) + (unit ? " " + unit : "");
     }
 
-    function showResults(observations) {
+    function showResults(observations, conditions) {
       var height = latestForCode(observations, "8302-2");
       var weight = latestForCode(observations, "29463-7");
       var hdl = latestForCode(observations, "2085-9");
       var ldl = latestForCode(observations, "13457-7");
       var triglycerides = latestForCode(observations, "2571-8");
       var totalCholesterol = latestForCode(observations, "2093-3");
+      var smokingStatus = latestForCode(observations, "72166-2");
       var bpPanel = latestForCode(observations, "85354-9");
       var systolic = findComponent(bpPanel, "8480-6");
       var diastolic = findComponent(bpPanel, "8462-4");
@@ -494,6 +498,13 @@
         triglycerides ? resultDate(triglycerides) : "");
       setResult("total-cholesterol", totalCholesterol ? formatQuantity(totalCholesterol.valueQuantity) : "Not recorded",
         totalCholesterol ? resultDate(totalCholesterol) : "");
+      var diabetes = latestActiveDiabetes(conditions);
+      var diabetesValue = conditionLoadFailed
+        ? "Unable to load diagnosis status"
+        : diabetes ? "Active diagnosis recorded" : "No active diagnosis recorded";
+      setResult("diabetes", diabetesValue, diabetes ? formatDisplayDate(conditionDate(diabetes)) : "");
+      setResult("smoking-status", smokingStatus ? observationDisplayValue(smokingStatus) : "Not recorded",
+        smokingStatus ? resultDate(smokingStatus) : "");
       var hasBloodPressure = systolic || diastolic;
       var bpValue = hasBloodPressure
         ? formatQuantity(systolic && systolic.valueQuantity) + " / " + formatQuantity(diastolic && diastolic.valueQuantity)
@@ -509,7 +520,49 @@
     }
 
     function resultObservationCodes() {
-      return ["8302-2", "29463-7", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "2571-8", "2093-3"];
+      return ["8302-2", "29463-7", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "2571-8", "2093-3", "72166-2"];
+    }
+
+    function latestActiveDiabetes(conditions) {
+      var records = Array.isArray(conditions) ? conditions : [];
+      var diagnoses = records.filter(function (condition) {
+        if (!isActiveCondition(condition)) return false;
+        var codeable = condition.code || {};
+        var codings = Array.isArray(codeable.coding) ? codeable.coding : [];
+        var labels = [codeable.text || ""];
+        codings.forEach(function (coding) {
+          if (coding) labels.push((coding.display || "") + " " + (coding.code || ""));
+        });
+        return /diabetes mellitus|type [12] diabetes/i.test(labels.join(" "))
+          || codings.some(function (coding) {
+            return coding && coding.code && /^E(?:0[8-9]|1[0-3])(?:$|[.-])/i.test(coding.code);
+          });
+      });
+      diagnoses.sort(function (a, b) {
+        return conditionDate(b).localeCompare(conditionDate(a));
+      });
+      return diagnoses[0] || null;
+    }
+
+    function isActiveCondition(condition) {
+      var clinicalStatus = condition && condition.clinicalStatus;
+      var codings = clinicalStatus && Array.isArray(clinicalStatus.coding)
+        ? clinicalStatus.coding : [];
+      return codings.some(function (coding) {
+        return coding && ["active", "recurrence", "relapse"].indexOf(coding.code) !== -1;
+      });
+    }
+
+    function observationDisplayValue(observation) {
+      var value = observation.valueCodeableConcept;
+      if (value) {
+        if (value.text) return value.text;
+        var codings = Array.isArray(value.coding) ? value.coding : [];
+        if (codings.length) return codings[0].display || codings[0].code || "Recorded status";
+      }
+      if (observation.valueString) return observation.valueString;
+      if (typeof observation.valueBoolean === "boolean") return observation.valueBoolean ? "Yes" : "No";
+      return "Recorded; status not specified";
     }
 
     function setResult(id, value, date) {
@@ -880,6 +933,7 @@
       addLatest("13457-7");
       addLatest("2093-3");
       addLatest("2571-8");
+      addLatest("72166-2");
       return measurements;
     }
 
