@@ -6,6 +6,7 @@
   <title>Heart Disease Prevention and Wellness</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     main { max-width: 68rem; }
     h1, h2 { line-height: 1.2; }
@@ -180,6 +181,116 @@
     .education-card p { margin: 0; }
     .education-list { margin: 0; padding-left: 1.25rem; }
     .education-list li + li { margin-top: 0.5rem; }
+    .feature-panel {
+      --feature-accent: #0f766e;
+      --feature-tint: #f0fdfa;
+      position: relative;
+      overflow: hidden;
+      padding: clamp(1.15rem, 3vw, 1.6rem);
+      border: 1px solid #d5e5e3;
+      border-top: 4px solid var(--feature-accent);
+      border-radius: 1rem;
+      background: linear-gradient(145deg, var(--feature-tint), #fff 48%);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+    }
+    .feature-panel h2 {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+      font-size: clamp(1.15rem, 2.5vw, 1.35rem);
+    }
+    .feature-panel h2::before {
+      display: grid;
+      width: 2.5rem;
+      height: 2.5rem;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 0.8rem;
+      background: var(--feature-accent);
+      color: #fff;
+      content: attr(data-step);
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 10px color-mix(in srgb, var(--feature-accent) 25%, transparent);
+    }
+    .feature-panel > p:first-of-type { max-width: 62ch; }
+    .feature-assessment { --feature-accent: #a63d55; --feature-tint: #fff4f5; border-color: #f0d7dc; }
+    .feature-learn { --feature-accent: #176b8a; --feature-tint: #effaff; border-color: #d3e8f0; }
+    .feature-monitor { --feature-accent: #28734e; --feature-tint: #f0fbf4; border-color: #d5eadc; }
+    .feature-assessment h2::before { content: "01"; }
+    .feature-learn h2::before { content: "02"; }
+    .feature-monitor h2::before { content: "03"; }
+    .feature-assessment .muted { color: #644751; }
+    .feature-assessment .assessment-table { border-collapse: separate; border-spacing: 0; }
+    .feature-assessment .assessment-table thead th {
+      padding-top: 0.8rem;
+      padding-bottom: 0.8rem;
+      background: #fae9ed;
+      color: #542635;
+    }
+    .feature-assessment .assessment-table thead th:first-child { border-radius: 0.6rem 0 0 0; }
+    .feature-assessment .assessment-table thead th:last-child { border-radius: 0 0.6rem 0 0; }
+    .feature-assessment .assessment-table tbody tr:hover { background: rgba(255, 255, 255, 0.72); }
+    .feature-assessment .assessment-table input { accent-color: var(--feature-accent); cursor: pointer; }
+    .feature-assessment .assessment-table label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+    .feature-assessment form button {
+      padding: 0.65rem 1rem;
+      border: 0;
+      border-radius: 0.6rem;
+      background: var(--feature-accent);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .feature-assessment form button:hover { filter: brightness(0.92); }
+    .feature-assessment form button:focus-visible { outline: 3px solid #7f1d3b; outline-offset: 3px; }
+    .feature-assessment #assessment-result {
+      padding: 0.85rem 1rem;
+      border: 1px solid #f0d7dc;
+      border-radius: 0.65rem;
+      background: rgba(255, 255, 255, 0.78);
+      color: #542635;
+      line-height: 1.5;
+    }
+    .feature-learn .education-card {
+      border-color: #d3e8f0;
+      border-top: 3px solid #78b9d1;
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 4px 12px rgba(23, 107, 138, 0.06);
+    }
+    .feature-learn .education-card h3 { color: #145673; }
+    .feature-learn > p:last-child { margin-bottom: 0; }
+    .feature-monitor .education-list {
+      display: grid;
+      gap: 0.65rem;
+      padding: 0;
+      list-style: none;
+    }
+    .feature-monitor .education-list li {
+      position: relative;
+      padding: 0.7rem 0.85rem 0.7rem 2.5rem;
+      border: 1px solid #dcefe2;
+      border-radius: 0.65rem;
+      background: rgba(255, 255, 255, 0.78);
+    }
+    .feature-monitor .education-list li::before {
+      position: absolute;
+      top: 0.68rem;
+      left: 0.8rem;
+      display: grid;
+      width: 1.2rem;
+      height: 1.2rem;
+      place-items: center;
+      border-radius: 50%;
+      background: #d9f2e2;
+      color: #1d5b3b;
+      content: "✓";
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+    .feature-monitor .muted { color: #365747; }
     .assessment-table { width: 100%; border-collapse: collapse; }
     .assessment-table th, .assessment-table td { padding: 0.75rem 0.5rem; border-bottom: 1px solid #e3e8ee; text-align: left; }
     .assessment-table thead th { font-size: 0.9rem; }
@@ -298,7 +409,7 @@
         <textarea id="share-link" hidden readonly></textarea>
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
       </section>
-      <section aria-labelledby="assessment-heading">
+      <section class="feature-panel feature-assessment" aria-labelledby="assessment-heading">
         <h2 id="assessment-heading">Heart Health Risk Assessment</h2>
         <p class="muted">Answer each question based on your health and habits. This simple self-check is for education only and is not a validated clinical risk score or diagnosis.</p>
         <form id="assessment-form">
@@ -354,7 +465,7 @@
           </table>
         </form>
       </section>
-      <section aria-labelledby="learn-heading">
+      <section class="feature-panel feature-learn" aria-labelledby="learn-heading">
         <h2 id="learn-heading">Learn: understand your numbers</h2>
         <div class="education-grid">
           <article class="education-card">
@@ -373,7 +484,7 @@
         <p class="muted">This information is general education, not a diagnosis. Personal targets and care plans vary.</p>
       </section>
 
-      <section aria-labelledby="monitor-heading">
+      <section class="feature-panel feature-monitor" aria-labelledby="monitor-heading">
         <h2 id="monitor-heading">Monitor: everyday heart-health steps</h2>
         <ul class="education-list">
           <li>Choose heart-supportive meals more often: vegetables, fruits, whole grains, beans, nuts, and other minimally processed foods. If you have dietary needs, ask a clinician or dietitian what fits you.</li>
