@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="./styles.css">
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
+    main { max-width: 68rem; }
     h1, h2 { line-height: 1.2; }
     h1 { margin: 0 0 1.25rem; font-size: clamp(1.65rem, 5vw, 2.1rem); }
     h2 { margin: 0 0 1rem; font-size: 1.25rem; }
@@ -75,6 +76,40 @@
       stroke-dashoffset: 1000;
       animation: ecg-trace 3s ease-in-out infinite;
     }
+    #record:not([hidden]) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 1rem;
+      align-items: start;
+    }
+    #record > .record-wide,
+    #record > .record-ecg,
+    #record > .patient-overview,
+    #record > #sign-out { grid-column: 1 / -1; }
+    #record > section { margin: 0 0 1rem; }
+    .patient-overview {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(15rem, 0.85fr);
+      align-items: center;
+      gap: 1.5rem;
+      padding: clamp(1.25rem, 4vw, 2rem);
+      color: #f0fdfa;
+      background: linear-gradient(120deg, #115e59, #0f766e 65%, #0e7490);
+      border: 0;
+    }
+    .patient-overview h2 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.25rem); overflow-wrap: anywhere; }
+    .patient-overview-copy { margin: 0.55rem 0 0; color: #ccfbf1; }
+    .patient-eyebrow { margin: 0 0 0.5rem; color: #99f6e4; font-size: 0.75rem; font-weight: 750; letter-spacing: 0.12em; }
+    .patient-details {
+      grid-template-columns: auto 1fr;
+      gap: 0.65rem 1rem;
+      padding: 1rem 1.15rem;
+      border: 1px solid rgba(204, 251, 241, 0.28);
+      border-radius: 0.75rem;
+      background: rgba(15, 23, 42, 0.14);
+    }
+    .patient-details dt { color: #ccfbf1; }
+    .patient-details dd { font-weight: 650; }
     @keyframes ecg-trace {
       0% { stroke-dashoffset: 1000; }
       75%, 100% { stroke-dashoffset: 0; }
@@ -109,18 +144,20 @@
     dl { display: grid; grid-template-columns: minmax(7rem, 0.7fr) minmax(0, 1.3fr); gap: 0.65rem 1rem; margin: 0; }
     dt { font-weight: 650; }
     dd { margin: 0; overflow-wrap: anywhere; }
-    .results { display: grid; gap: 0; }
+    .results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
     .result-row {
       display: grid;
-      grid-template-columns: minmax(8rem, 0.7fr) minmax(0, 1.3fr);
-      gap: 0.35rem 1rem;
-      padding: 0.9rem 0;
-      border-top: 1px solid #e3e8ee;
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+      min-width: 0;
+      padding: 0.9rem 1rem;
+      border: 1px solid #e3e8ee;
+      border-radius: 0.65rem;
+      background: #f8fdfc;
     }
-    .result-row:first-child { border-top: 0; padding-top: 0; }
     .result-label { font-weight: 650; }
     .result-value { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
-    .result-date { grid-column: 2; color: #44515e; font-size: 0.9rem; }
+    .result-date { color: #44515e; font-size: 0.85rem; }
     .medication-group h3 { margin: 0 0 0.75rem; font-size: 1rem; }
     .medication-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
     .medication-card { padding: 1rem; border: 1px solid #d9e0e7; border-left: 4px solid #0f766e; border-radius: 0.65rem; background: #f8fdfc; }
@@ -154,6 +191,20 @@
     .muted { color: #44515e; }
     .error { padding: 0.85rem 1rem; border-left: 4px solid #a32626; background: #fff; color: #681919; }
     .status { margin: 0.75rem 0; }
+    #sign-out {
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      margin: 0.25rem 0 1rem;
+      padding: 0.65rem 1rem;
+      border: 1px solid #0f766e;
+      border-radius: 0.6rem;
+      background: #fff;
+      color: #115e59;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    #sign-out:hover { background: #f0fdfa; }
     button, textarea { font: inherit; }
     textarea { width: 100%; min-height: 6rem; }
     #qr { display: none; margin-top: 0.75rem; }
@@ -161,8 +212,11 @@
     a:focus-visible { outline: 3px solid #1b6fc2; outline-offset: 3px; }
     @media (max-width: 30rem) {
       section, .panel { padding: 1rem; }
-      dl, .result-row { grid-template-columns: 1fr; gap: 0.15rem; }
-      .result-date { grid-column: 1; }
+      .results { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 52rem) {
+      #record:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .patient-overview { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     }
   </style>
 </head>
@@ -190,10 +244,13 @@
           <path d="M0 24 H350 L390 24 L412 19 L430 29 L452 2 L478 46 L500 24 H960"></path>
         </svg>
       </div>
-      <section aria-labelledby="identity-heading">
-        <h2 id="identity-heading">Patient information</h2>
-        <dl>
-          <dt>Name</dt><dd id="name">Not recorded</dd>
+      <section class="patient-overview" aria-labelledby="patient-name">
+        <div>
+          <p class="patient-eyebrow">YOUR HEARTWISE HEALTH SNAPSHOT</p>
+          <h2 id="patient-name">Patient information</h2>
+          <p class="patient-overview-copy">A personal overview of the health information currently available in your record.</p>
+        </div>
+        <dl class="patient-details">
           <dt>Gender</dt><dd id="gender">Not recorded</dd>
           <dt>Birth date</dt><dd id="birth-date">Not recorded</dd>
           <dt>Age</dt><dd id="age">Not recorded</dd>
@@ -216,7 +273,7 @@
         </div>
         <p class="muted medication-note">Only requests marked active in the patient record are shown. This may not be a complete or current list of medicines being taken; confirm medications with your healthcare professional.</p>
       </section>
-      <section aria-labelledby="results-heading">
+      <section class="record-wide" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
         <p id="loading" class="status" role="status">Loading your results…</p>
         <p id="results-error" class="error" role="alert" hidden>Some results could not be loaded. Please try again later or confirm your results with your healthcare professional.</p>
@@ -327,7 +384,7 @@
         </ul>
         <p class="muted">Seek urgent medical help for severe or new chest pain, trouble breathing, fainting, or other sudden concerning symptoms.</p>
       </section>
-      <p><a href="./" id="sign-out">Sign out</a></p>
+      <a href="./" id="sign-out">Sign out</a>
     </div>
 
     <p id="error" class="error" role="alert" hidden></p>
@@ -390,7 +447,7 @@
     function showPatient(patient) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
-      document.getElementById("name").textContent = formatName(patient);
+      document.getElementById("patient-name").textContent = formatName(patient);
       document.getElementById("gender").textContent = patient.gender || "Not recorded";
       document.getElementById("birth-date").textContent = patient.birthDate || "Not recorded";
       document.getElementById("age").textContent = formatAge(patient.birthDate);
