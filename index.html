@@ -825,6 +825,7 @@
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
       var results = data.results.map(entry);
+      var currentMeasurements = currentCardiovascularMeasurements(data.results).map(entry);
       entries = entries.concat(problems, allergies, medications, immunizations, results);
       var composition = {
         resourceType: "Composition",
@@ -839,6 +840,7 @@
           section("Allergies and intolerances", "48765-2", allergies),
           section("Medications", "10160-0", medications),
           section("Immunizations", "11369-6", immunizations),
+          section("Current cardiovascular measurements", "30954-2", currentMeasurements),
           section("Results", "30954-2", results)
         ]
       };
@@ -849,6 +851,32 @@
         timestamp: new Date().toISOString(),
         entry: entries
       };
+    }
+
+    function currentCardiovascularMeasurements(observations) {
+      var records = Array.isArray(observations) ? observations : [];
+      var measurements = [];
+      var seen = Object.create(null);
+
+      function addLatest(code) {
+        var observation = latestForCode(records, code);
+        if (observation && !seen[observation.id || code]) {
+          seen[observation.id || code] = true;
+          measurements.push(observation);
+        }
+        return observation;
+      }
+
+      var bloodPressure = addLatest("85354-9");
+      var systolic = findComponent(bloodPressure, "8480-6");
+      var diastolic = findComponent(bloodPressure, "8462-4");
+      if (!systolic) addLatest("8480-6");
+      if (!diastolic) addLatest("8462-4");
+      addLatest("2085-9");
+      addLatest("13457-7");
+      addLatest("2093-3");
+      addLatest("2571-8");
+      return measurements;
     }
 
     function entry(resource) {
