@@ -6,7 +6,7 @@ A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in agains
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows the signed-in patient's active heart-related problems, active medication requests, and recent blood pressure, HDL, LDL, triglyceride, and total cholesterol results. The SMART Health Link IPS has a dedicated section for each latest available cardiovascular measurement. Also provides heart-health education and preventive-care guidance. |
+| `index.html` | App home and OAuth redirect target. Shows the signed-in patient's active heart-related problems, active medication requests, and recent weight, blood pressure, HDL, LDL, triglyceride, and total cholesterol results. The SMART Health Link IPS has a dedicated section for the latest available weight and cardiovascular measurements. Also provides heart-health education and preventive-care guidance. |
 | `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
 | `health.html` | Static hosting smoke check. |
 | `.nojekyll` | Serves the files as-is on GitHub Pages. |
