@@ -131,6 +131,12 @@
     .medication-details dt { font-weight: 650; }
     .medication-details dd { overflow-wrap: anywhere; }
     .medication-note { margin-bottom: 0; }
+    .heart-problem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
+    .heart-problem-card { padding: 1rem; border: 1px solid #d9e0e7; border-left: 4px solid #b45309; border-radius: 0.65rem; background: #fffaf3; }
+    .heart-problem-card h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+    .heart-problem-status { display: inline-block; margin-top: 0.5rem; padding: 0.15rem 0.55rem; border-radius: 999px; background: #ffedd5; color: #9a3412; font-size: 0.8rem; font-weight: 650; }
+    .heart-problem-detail { margin: 0.6rem 0 0; color: #44515e; font-size: 0.9rem; }
+    .heart-problem-note { margin-bottom: 0; }
     .education-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
     .education-card { margin: 0; padding: 1rem; border: 1px solid #e3e8ee; border-radius: 0.6rem; }
     .education-card h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
@@ -192,6 +198,13 @@
           <dt>Birth date</dt><dd id="birth-date">Not recorded</dd>
           <dt>Age</dt><dd id="age">Not recorded</dd>
         </dl>
+      </section>
+      <section aria-labelledby="heart-problems-heading">
+        <h2 id="heart-problems-heading">Active heart-related problems</h2>
+        <p id="heart-problems-error" class="error" role="alert" hidden>Active conditions could not be loaded. Please try again later or confirm your health history with your healthcare professional.</p>
+        <p id="heart-problems-empty" class="muted" hidden>No active heart-related problems are listed in this patient record.</p>
+        <div id="heart-problems-list" class="heart-problem-grid"></div>
+        <p class="muted heart-problem-note">This list shows active heart-related conditions recorded in this patient record; it may not include your complete health history. Confirm diagnoses with your healthcare professional.</p>
       </section>
       <section aria-labelledby="medications-heading">
         <h2 id="medications-heading">Medications</h2>
@@ -319,6 +332,7 @@
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
     var medicationLoadFailed = false;
+    var conditionLoadFailed = false;
 
     FHIR.oauth2.ready()
       .then(function (client) {
@@ -326,6 +340,7 @@
           showPatient(patient);
           return loadSummary(client, patient.id).then(function (data) {
             summary = data;
+            renderHeartProblems(data.problems);
             renderMedications(data.medications);
             return loadObservations(client, patient.id);
           });
@@ -476,6 +491,96 @@
       document.getElementById(id + "-date").textContent = date ? "Date: " + date : "";
     }
 
+    function renderHeartProblems(conditions) {
+      var container = document.getElementById("heart-problems-list");
+      var records = Array.isArray(conditions) ? conditions : [];
+      var activeHeartProblems = records.filter(isActiveHeartProblem);
+      activeHeartProblems.sort(function (a, b) {
+        return conditionDate(b).localeCompare(conditionDate(a));
+      });
+
+      document.getElementById("heart-problems-error").hidden = !conditionLoadFailed;
+      document.getElementById("heart-problems-empty").hidden =
+        conditionLoadFailed || activeHeartProblems.length > 0;
+      activeHeartProblems.forEach(function (condition) {
+        container.appendChild(createHeartProblemCard(condition));
+      });
+    }
+
+    function isActiveHeartProblem(condition) {
+      var clinicalStatus = condition.clinicalStatus;
+      var codings = clinicalStatus && Array.isArray(clinicalStatus.coding)
+        ? clinicalStatus.coding : [];
+      var active = codings.some(function (coding) {
+        return coding && ["active", "recurrence", "relapse"].indexOf(coding.code) !== -1;
+      });
+      return active && isHeartRelatedCondition(condition);
+    }
+
+    function isHeartRelatedCondition(condition) {
+      var codeable = condition.code || {};
+      var codings = Array.isArray(codeable.coding) ? codeable.coding : [];
+      var labels = [codeable.text || ""];
+      codings.forEach(function (coding) {
+        if (!coding) return;
+        labels.push(coding.display || "");
+      });
+      var hasIcdHeartCode = codings.some(function (coding) {
+        return coding && coding.code
+          && /^I(?:0[0-9]|[1-4][0-9]|5[0-2])(?:$|[.-])/i.test(coding.code);
+      });
+      return hasIcdHeartCode || /heart|cardiac|cardiovascular|coronary|myocard|angina|arrhythmia|dysrhythmia|hypertens|atrial fibrillation|atrial flutter|ventricular fibrillation|ventricular tachycardia|cardiomyopathy|pericard|endocard|valvular|rheumatic heart/i
+        .test(labels.join(" "));
+    }
+
+    function createHeartProblemCard(condition) {
+      var card = document.createElement("article");
+      card.className = "heart-problem-card";
+      var title = document.createElement("h3");
+      title.textContent = conditionName(condition);
+      card.appendChild(title);
+
+      var status = document.createElement("span");
+      status.className = "heart-problem-status";
+      status.textContent = "Active";
+      card.appendChild(status);
+
+      var date = conditionDate(condition);
+      if (date) {
+        var dateText = document.createElement("p");
+        dateText.className = "heart-problem-detail";
+        dateText.textContent = "Since " + formatDisplayDate(date);
+        card.appendChild(dateText);
+      }
+
+      var notes = Array.isArray(condition.note) ? condition.note : [];
+      if (notes.length && notes[0] && notes[0].text) {
+        var note = document.createElement("p");
+        note.className = "heart-problem-detail";
+        note.textContent = notes[0].text;
+        card.appendChild(note);
+      }
+      return card;
+    }
+
+    function conditionName(condition) {
+      var codeable = condition.code || {};
+      if (codeable.text) return codeable.text;
+      var codings = Array.isArray(codeable.coding) ? codeable.coding : [];
+      for (var i = 0; i < codings.length; i += 1) {
+        if (codings[i] && (codings[i].display || codings[i].code)) {
+          return codings[i].display || codings[i].code;
+        }
+      }
+      return "Heart-related condition";
+    }
+
+    function conditionDate(condition) {
+      if (condition.onsetDateTime) return condition.onsetDateTime;
+      if (condition.onsetPeriod && condition.onsetPeriod.start) return condition.onsetPeriod.start;
+      return condition.recordedDate || "";
+    }
+
     function renderMedications(medications) {
       var activeGroup = document.getElementById("active-medications");
       var activeGrid = activeGroup.querySelector(".medication-grid");
@@ -571,7 +676,7 @@
     function loadSummary(client, patientId) {
       return Promise.all([
         client.patient.read(),
-        search(client, "Condition", patientId),
+        search(client, "Condition", patientId, function () { conditionLoadFailed = true; }),
         search(client, "AllergyIntolerance", patientId),
         search(client, "MedicationRequest", patientId, function () { medicationLoadFailed = true; }),
         search(client, "Immunization", patientId),
