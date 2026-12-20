@@ -121,14 +121,12 @@
     .result-label { font-weight: 650; }
     .result-value { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
     .result-date { grid-column: 2; color: #44515e; font-size: 0.9rem; }
-    .medication-group + .medication-group { margin-top: 1.25rem; }
     .medication-group h3 { margin: 0 0 0.75rem; font-size: 1rem; }
     .medication-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
     .medication-card { padding: 1rem; border: 1px solid #d9e0e7; border-left: 4px solid #0f766e; border-radius: 0.65rem; background: #f8fdfc; }
     .medication-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
     .medication-card h4 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
     .medication-status { flex: 0 0 auto; padding: 0.15rem 0.55rem; border-radius: 999px; background: #d7f3ed; color: #115e59; font-size: 0.8rem; font-weight: 650; }
-    .medication-status-other { background: #edf0f3; color: #44515e; }
     .medication-details { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.75rem; margin: 0.75rem 0 0; font-size: 0.9rem; }
     .medication-details dt { font-weight: 650; }
     .medication-details dd { overflow-wrap: anywhere; }
@@ -198,16 +196,12 @@
       <section aria-labelledby="medications-heading">
         <h2 id="medications-heading">Medications</h2>
         <p id="medications-error" class="error" role="alert" hidden>Medication requests could not be loaded. Please try again later or confirm your medication list with your healthcare professional.</p>
-        <p id="medications-empty" class="muted" hidden>No medication requests are listed in this patient record.</p>
+        <p id="medications-empty" class="muted" hidden>No active medication requests are listed in this patient record.</p>
         <div id="active-medications" class="medication-group" hidden>
-          <h3>Active requests</h3>
+          <h3>Active medication requests</h3>
           <div class="medication-grid"></div>
         </div>
-        <div id="other-medications" class="medication-group" hidden>
-          <h3>Other requests</h3>
-          <div class="medication-grid"></div>
-        </div>
-        <p class="muted medication-note">This list shows medication requests available in the patient record and may not be a complete or current list of medicines being taken. Confirm medications with your healthcare professional.</p>
+        <p class="muted medication-note">Only requests marked active in the patient record are shown. This may not be a complete or current list of medicines being taken; confirm medications with your healthcare professional.</p>
       </section>
       <section aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
@@ -484,19 +478,14 @@
 
     function renderMedications(medications) {
       var activeGroup = document.getElementById("active-medications");
-      var otherGroup = document.getElementById("other-medications");
       var activeGrid = activeGroup.querySelector(".medication-grid");
-      var otherGrid = otherGroup.querySelector(".medication-grid");
       var records = Array.isArray(medications) ? medications : [];
       var active = records.filter(function (medication) { return medication.status === "active"; });
-      var other = records.filter(function (medication) { return medication.status !== "active"; });
 
       document.getElementById("medications-error").hidden = !medicationLoadFailed;
-      document.getElementById("medications-empty").hidden = medicationLoadFailed || records.length > 0;
+      document.getElementById("medications-empty").hidden = medicationLoadFailed || active.length > 0;
       activeGroup.hidden = active.length === 0;
-      otherGroup.hidden = other.length === 0;
       active.forEach(function (medication) { activeGrid.appendChild(createMedicationCard(medication)); });
-      other.forEach(function (medication) { otherGrid.appendChild(createMedicationCard(medication)); });
     }
 
     function createMedicationCard(medication) {
@@ -508,8 +497,8 @@
       var name = document.createElement("h4");
       name.textContent = medicationName(medication);
       var status = document.createElement("span");
-      status.className = "medication-status" + (medication.status === "active" ? "" : " medication-status-other");
-      status.textContent = medicationStatus(medication.status);
+      status.className = "medication-status";
+      status.textContent = "Active";
       heading.appendChild(name);
       heading.appendChild(status);
       card.appendChild(heading);
@@ -536,20 +525,6 @@
       }
       var reference = medication.medicationReference;
       return (reference && reference.display) || "Medication name not recorded";
-    }
-
-    function medicationStatus(value) {
-      var labels = {
-        active: "Active",
-        "on-hold": "On hold",
-        completed: "Completed",
-        stopped: "Stopped",
-        cancelled: "Cancelled",
-        "entered-in-error": "Entered in error",
-        draft: "Draft",
-        unknown: "Unknown"
-      };
-      return labels[value] || "Status not recorded";
     }
 
     function codeText(codeable) {
