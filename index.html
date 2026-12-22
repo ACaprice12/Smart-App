@@ -1049,7 +1049,11 @@
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
       var results = data.results.map(entry);
-      var currentMeasurements = currentCardiovascularMeasurements(data.results).map(entry);
+      var observationSections = categorizeObservations(data.results);
+      var vitalSigns = observationSections.vitalSigns.map(entry);
+      var laboratoryResults = observationSections.laboratoryResults.map(entry);
+      var socialHistory = observationSections.socialHistory.map(entry);
+      var otherObservations = observationSections.otherObservations.map(entry);
       entries = entries.concat(problems, allergies, medications, immunizations, results);
       var composition = {
         resourceType: "Composition",
@@ -1064,8 +1068,10 @@
           section("Allergies and intolerances", "48765-2", allergies),
           section("Medications", "10160-0", medications),
           section("Immunizations", "11369-6", immunizations),
-          section("Current cardiovascular measurements", "30954-2", currentMeasurements),
-          section("Results", "30954-2", results)
+          section("Vital signs", "8716-3", vitalSigns),
+          section("Laboratory results", "30954-2", laboratoryResults),
+          section("Social history", null, socialHistory),
+          section("Other observations", "30954-2", otherObservations)
         ]
       };
       entries.unshift(entry(composition));
@@ -1077,32 +1083,34 @@
       };
     }
 
-    function currentCardiovascularMeasurements(observations) {
-      var records = Array.isArray(observations) ? observations : [];
-      var measurements = [];
-      var seen = Object.create(null);
+    function categorizeObservations(observations) {
+      var sections = {
+        vitalSigns: [],
+        laboratoryResults: [],
+        socialHistory: [],
+        otherObservations: []
+      };
+      var vitalCodes = ["8302-2", "29463-7", "85354-9", "8480-6", "8462-4"];
+      var laboratoryCodes = ["2085-9", "13457-7", "2093-3", "2571-8"];
 
-      function addLatest(code) {
-        var observation = latestForCode(records, code);
-        if (observation && !seen[observation.id || code]) {
-          seen[observation.id || code] = true;
-          measurements.push(observation);
+      (Array.isArray(observations) ? observations : []).forEach(function (observation) {
+        if (hasRequestedCode(observation, vitalCodes)) {
+          sections.vitalSigns.push(observation);
+        } else if (hasRequestedCode(observation, laboratoryCodes)) {
+          sections.laboratoryResults.push(observation);
+        } else if (hasRequestedCode(observation, ["72166-2"])) {
+          sections.socialHistory.push(observation);
+        } else {
+          sections.otherObservations.push(observation);
         }
-        return observation;
-      }
+      });
 
-      var bloodPressure = addLatest("85354-9");
-      var systolic = findComponent(bloodPressure, "8480-6");
-      var diastolic = findComponent(bloodPressure, "8462-4");
-      if (!systolic) addLatest("8480-6");
-      if (!diastolic) addLatest("8462-4");
-      addLatest("29463-7");
-      addLatest("2085-9");
-      addLatest("13457-7");
-      addLatest("2093-3");
-      addLatest("2571-8");
-      addLatest("72166-2");
-      return measurements;
+      Object.keys(sections).forEach(function (key) {
+        sections[key].sort(function (a, b) {
+          return observationTimestamp(b) - observationTimestamp(a);
+        });
+      });
+      return sections;
     }
 
     function entry(resource) {
@@ -1111,7 +1119,8 @@
     }
 
     function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
+      var section = { title: title };
+      if (code) section.code = loinc(code, title);
       if (entries.length) section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
       else section.emptyReason = { text: "No information available" };
       return section;
