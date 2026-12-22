@@ -1144,13 +1144,38 @@
     }
 
     function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item && item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      var family = name.family || "";
-      return (given + " " + family).trim() || "Name not recorded";
+      var names = Array.isArray(patient.name) ? patient.name.filter(Boolean) : [];
+      if (!names.length) return "Name not recorded";
+
+      var primary = names[0];
+      var bestScore = -1;
+      names.forEach(function (name) {
+        var score = (Array.isArray(name.given) && name.given.some(Boolean) ? 2 : 0)
+          + (name.family ? 2 : 0)
+          + (Array.isArray(name.prefix) && name.prefix.some(Boolean) ? 1 : 0)
+          + (Array.isArray(name.suffix) && name.suffix.some(Boolean) ? 1 : 0)
+          + (name.text ? 1 : 0)
+          + (name.use === "official" ? 0.1 : 0);
+        if (score > bestScore) {
+          primary = name;
+          bestScore = score;
+        }
+      });
+
+      var given = Array.isArray(primary.given) ? primary.given.filter(Boolean) : [];
+      var family = primary.family || "";
+      var prefix = Array.isArray(primary.prefix) ? primary.prefix.filter(Boolean) : [];
+      var suffix = Array.isArray(primary.suffix) ? primary.suffix.filter(Boolean) : [];
+      var uniqueGiven = [];
+      given.forEach(function (part) {
+        var normalized = part.trim().toLocaleLowerCase();
+        if (normalized && !uniqueGiven.some(function (existing) {
+          return existing.trim().toLocaleLowerCase() === normalized;
+        })) uniqueGiven.push(part.trim());
+      });
+      var structured = prefix.concat(uniqueGiven, family, suffix).filter(Boolean).join(" ").trim();
+      if (structured) return structured;
+      return primary.text || "Name not recorded";
     }
 
     function formatAge(birthDate) {
