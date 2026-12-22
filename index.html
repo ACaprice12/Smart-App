@@ -643,6 +643,41 @@
       return String(quantity.value) + (unit ? " " + unit : "");
     }
 
+    function formatHeight(quantity) {
+      if (!quantity || quantity.value === undefined || quantity.value === null) return "Not recorded";
+      var unit = String(quantity.code || quantity.unit || "").trim().toLowerCase();
+      var inches;
+      if (["cm", "centimeter", "centimeters"].indexOf(unit) !== -1) inches = Number(quantity.value) / 2.54;
+      else if (["m", "meter", "meters"].indexOf(unit) !== -1) inches = Number(quantity.value) * 39.37007874;
+      else if (["[in_i]", "in", "inch", "inches"].indexOf(unit) !== -1) inches = Number(quantity.value);
+      else if (["[ft_i]", "ft", "foot", "feet"].indexOf(unit) !== -1) inches = Number(quantity.value) * 12;
+      else return formatQuantity(quantity);
+      if (!Number.isFinite(inches) || inches < 0) return formatQuantity(quantity);
+
+      var totalTenths = Math.round(inches * 10);
+      var feet = Math.floor(totalTenths / 120);
+      var remainingTenths = totalTenths % 120;
+      var wholeInches = Math.floor(remainingTenths / 10);
+      var fraction = remainingTenths % 10;
+      var inchText = String(wholeInches) + (fraction ? "." + fraction : "");
+      return feet + " ft " + inchText + " in";
+    }
+
+    function formatWeight(quantity) {
+      if (!quantity || quantity.value === undefined || quantity.value === null) return "Not recorded";
+      var unit = String(quantity.code || quantity.unit || "").trim().toLowerCase();
+      var pounds;
+      if (["kg", "kilogram", "kilograms"].indexOf(unit) !== -1) pounds = Number(quantity.value) * 2.20462262185;
+      else if (["g", "gram", "grams"].indexOf(unit) !== -1) pounds = Number(quantity.value) * 0.00220462262185;
+      else if (["[lb_av]", "lb", "lbs", "pound", "pounds"].indexOf(unit) !== -1) pounds = Number(quantity.value);
+      else if (["[oz_av]", "oz", "ounce", "ounces"].indexOf(unit) !== -1) pounds = Number(quantity.value) / 16;
+      else return formatQuantity(quantity);
+      if (!Number.isFinite(pounds) || pounds < 0) return formatQuantity(quantity);
+
+      var rounded = Math.round(pounds * 10) / 10;
+      return String(Number.isInteger(rounded) ? rounded : rounded.toFixed(1)) + " lb";
+    }
+
     function showResults(observations, conditions) {
       var height = latestForCode(observations, "8302-2");
       var weight = latestForCode(observations, "29463-7");
@@ -658,8 +693,8 @@
       var diastolicObservation = latestForCode(observations, "8462-4");
       if (!systolic && systolicObservation) systolic = { valueQuantity: systolicObservation.valueQuantity };
       if (!diastolic && diastolicObservation) diastolic = { valueQuantity: diastolicObservation.valueQuantity };
-      setResult("height", height ? formatQuantity(height.valueQuantity) : "Not recorded", height ? resultDate(height) : "");
-      setResult("weight", weight ? formatQuantity(weight.valueQuantity) : "Not recorded", weight ? resultDate(weight) : "");
+      setResult("height", height ? formatHeight(height.valueQuantity) : "Not recorded", height ? resultDate(height) : "");
+      setResult("weight", weight ? formatWeight(weight.valueQuantity) : "Not recorded", weight ? resultDate(weight) : "");
       setResult("hdl", hdl ? formatQuantity(hdl.valueQuantity) : "Not recorded", hdl ? resultDate(hdl) : "");
       setResult("ldl", ldl ? formatQuantity(ldl.valueQuantity) : "Not recorded", ldl ? resultDate(ldl) : "");
       setResult("triglycerides", triglycerides ? formatQuantity(triglycerides.valueQuantity) : "Not recorded",
