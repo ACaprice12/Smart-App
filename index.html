@@ -374,6 +374,13 @@
         <div id="heart-problems-list" class="heart-problem-grid"></div>
         <p class="muted heart-problem-note">This list shows active heart-related conditions recorded in this patient record; it may not include your complete health history. Confirm diagnoses with your healthcare professional.</p>
       </section>
+      <section aria-labelledby="family-history-heading">
+        <h2 id="family-history-heading">Family history of heart disease</h2>
+        <p id="family-history-error" class="error" role="alert" hidden>Family history could not be loaded. Please try again later or ask your healthcare professional to review your family history.</p>
+        <p id="family-history-empty" class="muted" hidden>No family history of heart disease is recorded in this patient record. This does not mean there is no family history.</p>
+        <div id="family-history-list" class="heart-problem-grid"></div>
+        <p class="muted heart-problem-note">This section displays heart-related conditions documented for family members. Family history may be incomplete, so confirm details with your healthcare professional.</p>
+      </section>
       <section aria-labelledby="medications-heading">
         <h2 id="medications-heading">Medications</h2>
         <p id="medications-error" class="error" role="alert" hidden>Medication requests could not be loaded. Please try again later or confirm your medication list with your healthcare professional.</p>
@@ -507,6 +514,7 @@
     var summary = null;
     var medicationLoadFailed = false;
     var conditionLoadFailed = false;
+    var familyHistoryLoadFailed = false;
     var observationSearchFailed = false;
     var recentResultsLoadFailed = false;
 
@@ -517,6 +525,7 @@
           return loadSummary(client, patient.id).then(function (data) {
             summary = data;
             renderHeartProblems(data.problems);
+            renderFamilyHistory(data.familyHistory);
             renderMedications(data.medications);
             return loadObservations(client, patient.id, data.problems);
           });
@@ -789,6 +798,73 @@
       });
     }
 
+    function renderFamilyHistory(records) {
+      var container = document.getElementById("family-history-list");
+      var familyRecords = Array.isArray(records) ? records : [];
+      var matching = [];
+
+      familyRecords.forEach(function (member) {
+        var conditions = Array.isArray(member.condition) ? member.condition : [];
+        conditions.forEach(function (condition) {
+          if (condition && isHeartRelatedCondition(condition)) {
+            matching.push({ member: member, condition: condition });
+          }
+        });
+      });
+
+      document.getElementById("family-history-error").hidden = !familyHistoryLoadFailed;
+      document.getElementById("family-history-empty").hidden =
+        familyHistoryLoadFailed || matching.length > 0;
+      matching.forEach(function (item) {
+        container.appendChild(createFamilyHistoryCard(item.member, item.condition));
+      });
+    }
+
+    function createFamilyHistoryCard(member, condition) {
+      var card = document.createElement("article");
+      card.className = "heart-problem-card";
+
+      var title = document.createElement("h3");
+      title.textContent = codeText(condition.code) || "Heart-related condition";
+      card.appendChild(title);
+
+      var relationship = document.createElement("p");
+      relationship.className = "heart-problem-detail";
+      relationship.textContent = "Family member: " + (codeText(member.relationship) || "Relationship not specified");
+      card.appendChild(relationship);
+
+      var onset = familyConditionOnset(condition);
+      if (onset) {
+        var onsetText = document.createElement("p");
+        onsetText.className = "heart-problem-detail";
+        onsetText.textContent = "Onset: " + onset;
+        card.appendChild(onsetText);
+      }
+
+      if (condition.note && condition.note.length && condition.note[0].text) {
+        var note = document.createElement("p");
+        note.className = "heart-problem-detail";
+        note.textContent = condition.note[0].text;
+        card.appendChild(note);
+      }
+      return card;
+    }
+
+    function familyConditionOnset(condition) {
+      if (condition.onsetAge) return formatQuantity(condition.onsetAge);
+      if (condition.onsetRange) {
+        var low = condition.onsetRange.low ? formatQuantity(condition.onsetRange.low) : "";
+        var high = condition.onsetRange.high ? formatQuantity(condition.onsetRange.high) : "";
+        if (low || high) return (low || "Unknown") + " to " + (high || "Unknown");
+      }
+      if (condition.onsetPeriod) {
+        var start = condition.onsetPeriod.start ? formatDisplayDate(condition.onsetPeriod.start) : "";
+        var end = condition.onsetPeriod.end ? formatDisplayDate(condition.onsetPeriod.end) : "";
+        if (start || end) return start + (end ? " to " + end : "");
+      }
+      return condition.onsetString || "";
+    }
+
     function isActiveHeartProblem(condition) {
       var clinicalStatus = condition.clinicalStatus;
       var codings = clinicalStatus && Array.isArray(clinicalStatus.coding)
@@ -962,7 +1038,8 @@
         search(client, "AllergyIntolerance", patientId),
         search(client, "MedicationRequest", patientId, function () { medicationLoadFailed = true; }),
         search(client, "Immunization", patientId),
-        searchPatientObservations(client, patientId)
+        searchPatientObservations(client, patientId),
+        search(client, "FamilyMemberHistory", patientId, function () { familyHistoryLoadFailed = true; })
       ]).then(function (rows) {
         return {
           patient: rows[0],
@@ -970,7 +1047,8 @@
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: rows[5]
+          results: rows[5],
+          familyHistory: rows[6]
         };
       });
     }
@@ -1080,6 +1158,7 @@
       var patient = data.patient;
       var entries = [entry(patient)];
       var problems = data.problems.map(entry);
+      var familyHistory = data.familyHistory.map(entry);
       var allergies = data.allergies.map(entry);
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
@@ -1089,7 +1168,7 @@
       var laboratoryResults = observationSections.laboratoryResults.map(entry);
       var socialHistory = observationSections.socialHistory.map(entry);
       var otherObservations = observationSections.otherObservations.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
+      entries = entries.concat(problems, familyHistory, allergies, medications, immunizations, results);
       var composition = {
         resourceType: "Composition",
         status: "final",
@@ -1100,6 +1179,7 @@
         author: [{ display: "SMART Patient App" }],
         section: [
           section("Problems", "11450-4", problems),
+          section("Family history", "10157-6", familyHistory),
           section("Allergies and intolerances", "48765-2", allergies),
           section("Medications", "10160-0", medications),
           section("Immunizations", "11369-6", immunizations),
