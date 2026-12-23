@@ -1027,6 +1027,18 @@
 
     function formatDisplayDate(value) {
       if (!value) return "";
+      // FHIR date-only values (YYYY-MM-DD) represent a calendar date, not UTC.
+      // Parse their components directly to avoid shifting the date back one day
+      // in time zones west of UTC.
+      var dateOnly = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(value);
+      if (dateOnly) {
+        var localDate = new Date(
+          Number(dateOnly[1]),
+          Number(dateOnly[2]) - 1,
+          Number(dateOnly[3])
+        );
+        return localDate.toLocaleDateString();
+      }
       var parsed = new Date(value);
       return isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString();
     }
