@@ -649,7 +649,11 @@
     function formatQuantity(quantity) {
       if (!quantity || quantity.value === undefined || quantity.value === null) return "Not recorded";
       var unit = quantity.unit || quantity.code || "";
-      return String(quantity.value) + (unit ? " " + unit : "");
+      var numericValue = Number(quantity.value);
+      var displayValue = Number.isFinite(numericValue)
+        ? String(Math.round(numericValue))
+        : String(quantity.value);
+      return displayValue + (unit ? " " + unit : "");
     }
 
     function formatHeight(quantity) {
@@ -663,13 +667,10 @@
       else return formatQuantity(quantity);
       if (!Number.isFinite(inches) || inches < 0) return formatQuantity(quantity);
 
-      var totalTenths = Math.round(inches * 10);
-      var feet = Math.floor(totalTenths / 120);
-      var remainingTenths = totalTenths % 120;
-      var wholeInches = Math.floor(remainingTenths / 10);
-      var fraction = remainingTenths % 10;
-      var inchText = String(wholeInches) + (fraction ? "." + fraction : "");
-      return feet + " ft " + inchText + " in";
+      var totalInches = Math.round(inches);
+      var feet = Math.floor(totalInches / 12);
+      var wholeInches = totalInches % 12;
+      return feet + " ft " + wholeInches + " in";
     }
 
     function formatWeight(quantity) {
@@ -683,8 +684,7 @@
       else return formatQuantity(quantity);
       if (!Number.isFinite(pounds) || pounds < 0) return formatQuantity(quantity);
 
-      var rounded = Math.round(pounds * 10) / 10;
-      return String(Number.isInteger(rounded) ? rounded : rounded.toFixed(1)) + " lb";
+      return String(Math.round(pounds)) + " lb";
     }
 
     function showResults(observations, conditions) {
