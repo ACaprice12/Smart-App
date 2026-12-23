@@ -1146,7 +1146,7 @@
         label: "International Patient Summary"
       };
       var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
+      var viewer = new URL("./ips.html", window.location.href).href + "#" + shlink;
       var box = document.getElementById("share-link");
       box.hidden = false;
       box.value = viewer;
