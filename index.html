@@ -1174,15 +1174,11 @@
       var allergies = data.allergies.map(entry);
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
-      // Exclude the manually entered LDL result from the exported Patient Summary (IPS) only.
-      // The Observation remains on the FHIR server and visible in HeartWise.
+      // Exclude the older duplicate LDL result from the shared IPS only.
+      // Keep the confirmed LDL result of 130 mg/dL dated 2025-11-25.
+      // Neither Observation is changed or deleted on the FHIR server.
       var ipsResults = data.results.filter(function (observation) {
-        var isAddedLdl = hasRequestedCode(observation, ["13457-7"])
-          && observation.effectiveDateTime === "2025-11-25"
-          && observation.valueQuantity
-          && Number(observation.valueQuantity.value) === 130
-          && observation.valueQuantity.code === "mg/dL";
-        return !isAddedLdl;
+        return observation.id !== "2a89ee40-606f-4df2-7b27-91059752c393";
       });
       var results = ipsResults.map(entry);
       var observationSections = categorizeObservations(ipsResults);
