@@ -1162,8 +1162,18 @@
       var allergies = data.allergies.map(entry);
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      var observationSections = categorizeObservations(data.results);
+      // Exclude the manually entered LDL result from the exported Patient Summary (IPS) only.
+      // The Observation remains on the FHIR server and visible in HeartWise.
+      var ipsResults = data.results.filter(function (observation) {
+        var isAddedLdl = hasRequestedCode(observation, ["13457-7"])
+          && observation.effectiveDateTime === "2025-11-25"
+          && observation.valueQuantity
+          && Number(observation.valueQuantity.value) === 130
+          && observation.valueQuantity.code === "mg/dL";
+        return !isAddedLdl;
+      });
+      var results = ipsResults.map(entry);
+      var observationSections = categorizeObservations(ipsResults);
       var vitalSigns = observationSections.vitalSigns.map(entry);
       var laboratoryResults = observationSections.laboratoryResults.map(entry);
       var socialHistory = observationSections.socialHistory.map(entry);
