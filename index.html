@@ -1101,16 +1101,24 @@
       });
     }
 
-    function search(client, type, patientId, onError) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+    function search(client, type, patientId, onError, count) {
+  var pageSize = count || 20;
+
+  return client.request(
+    type + "?patient=" + encodeURIComponent(patientId) + "&_count=" + pageSize
+  )
+    .then(function (bundle) {
+      return ((bundle && bundle.entry) || [])
+        .map(function (entry) {
+          return entry.resource;
         })
-        .catch(function (error) {
-          if (onError) onError(error);
-          return [];
-        });
-    }
+        .filter(Boolean);
+    })
+    .catch(function (error) {
+      if (onError) onError(error);
+      return [];
+    });
+}
 
     async function createHealthLink(data) {
       if (!data) throw new Error("The patient summary is still loading.");
