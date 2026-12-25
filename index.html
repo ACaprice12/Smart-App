@@ -1048,7 +1048,9 @@
         client.patient.read(),
         search(client, "Condition", patientId, function () { conditionLoadFailed = true; }),
         search(client, "AllergyIntolerance", patientId),
-        search(client, "MedicationRequest", patientId, function () { medicationLoadFailed = true; }),
+        search(client, "MedicationRequest", patientId, function () {
+  medicationLoadFailed = true;
+}, 100),
         search(client, "Immunization", patientId),
         searchPatientObservations(client, patientId),
         search(client, "FamilyMemberHistory", patientId, function () { familyHistoryLoadFailed = true; })
