@@ -36,7 +36,6 @@ The self-assessment is an educational checklist, not a validated clinical risk c
 6. To try the sharing workflow, use **Create health link** to generate the IPS SMART Health Link and QR code.
 7. When you are finished, select **Sign out** at the bottom of the HeartWise page. This clears the app's session storage and returns you to the start page.
 
-**Important:** Use synthetic sandbox patients only. The information shown depends on the records available for the patient selected and the permissions granted by the sandbox. If a section says information is not recorded or could not be loaded, that does not establish that the patient has no such history.
 
 ## 2. Application files and technology
 
