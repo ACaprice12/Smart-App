@@ -367,6 +367,20 @@
           <dt>Age</dt><dd id="age">Not recorded</dd>
         </dl>
       </section>
+      <nav class="patient-nav" aria-label="Patient page sections">
+        <a href="#clinical">Heart health</a>
+        <a href="#prevention">Medications & prevention</a>
+        <a href="#results">Recent results</a>
+        <a href="#tools">HeartWise resources</a>
+        <a href="#share">Health Link</a>
+      </nav>
+      <div class="dashboard-group" id="clinical">
+        <div class="dashboard-group-heading">
+          <p class="section-kicker">YOUR HEALTH RECORD</p>
+          <h2>Heart health history</h2>
+          <p>Review documented heart-related conditions and family history.</p>
+        </div>
+        <div class="dashboard-group-grid">
       <section aria-labelledby="heart-problems-heading">
         <h2 id="heart-problems-heading">Active heart-related problems</h2>
         <p id="heart-problems-error" class="error" role="alert" hidden>Active conditions could not be loaded. Please try again later or confirm your health history with your healthcare professional.</p>
@@ -374,6 +388,23 @@
         <div id="heart-problems-list" class="heart-problem-grid"></div>
         <p class="muted heart-problem-note">This list shows active heart-related conditions recorded in this patient record; it may not include your complete health history. Confirm diagnoses with your healthcare professional.</p>
       </section>
+
+      <section aria-labelledby="family-history-heading">
+        <h2 id="family-history-heading">Family history of heart disease</h2>
+        <p id="family-history-error" class="error" role="alert" hidden>Family history could not be loaded. Please try again later or ask your healthcare professional to review your family history.</p>
+        <p id="family-history-empty" class="muted" hidden>No family history of heart disease is recorded in this patient record. This does not mean there is no family history.</p>
+        <div id="family-history-list" class="heart-problem-grid"></div>
+        <p class="muted heart-problem-note">This section displays heart-related conditions documented for family members. Family history may be incomplete, so confirm details with your healthcare professional.</p>
+      </section>
+        </div>
+      </div>
+      <div class="dashboard-group" id="prevention">
+        <div class="dashboard-group-heading">
+          <p class="section-kicker">MEDICINES & PREVENTION</p>
+          <h2>Prevention and care information</h2>
+          <p>Check allergy information, medications, and recorded vaccinations.</p>
+        </div>
+        <div class="dashboard-group-grid">
       <section aria-labelledby="allergies-heading">
         <h2 id="allergies-heading">Allergies</h2>
         <div class="medication-card allergy-status-card" role="status">
@@ -383,13 +414,6 @@
           </div>
           <p class="muted medication-note">This is a patient-page display entry based on the information provided. It is not a verified FHIR AllergyIntolerance record; confirm allergy information with the healthcare team.</p>
         </div>
-      </section>
-      <section aria-labelledby="family-history-heading">
-        <h2 id="family-history-heading">Family history of heart disease</h2>
-        <p id="family-history-error" class="error" role="alert" hidden>Family history could not be loaded. Please try again later or ask your healthcare professional to review your family history.</p>
-        <p id="family-history-empty" class="muted" hidden>No family history of heart disease is recorded in this patient record. This does not mean there is no family history.</p>
-        <div id="family-history-list" class="heart-problem-grid"></div>
-        <p class="muted heart-problem-note">This section displays heart-related conditions documented for family members. Family history may be incomplete, so confirm details with your healthcare professional.</p>
       </section>
       <section aria-labelledby="medications-heading">
         <h2 id="medications-heading">Medications</h2>
@@ -408,7 +432,9 @@
         <div id="immunizations-list" class="medication-grid" aria-live="polite"></div>
         <p class="muted medication-note">This section displays immunizations recorded in this patient record. It may not represent a complete vaccination history.</p>
       </section>
-      <section class="record-wide" aria-labelledby="results-heading">
+        </div>
+      </div>
+      <section class="record-wide" id="results" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
         <p id="loading" class="status" role="status">Loading your results…</p>
         <p id="results-error" class="error" role="alert" hidden>Some results could not be loaded. Please try again later or confirm your results with your healthcare professional.</p>
@@ -425,6 +451,13 @@
           <div class="result-row"><div class="result-label">Smoking status</div><div class="result-value" id="smoking-status-value">Not recorded</div><div class="result-date" id="smoking-status-date"></div></div>
         </div>
       </section>
+      <div class="dashboard-group" id="tools">
+        <div class="dashboard-group-heading">
+          <p class="section-kicker">HEARTWISE RESOURCES</p>
+          <h2>Understand and support your heart health</h2>
+          <p>Explore a self-assessment, health education, and everyday prevention steps.</p>
+        </div>
+        <div class="dashboard-group-grid tools-grid">
       <section class="feature-panel feature-assessment" aria-labelledby="assessment-heading">
         <h2 id="assessment-heading">Heart Health Risk Assessment</h2>
         <p class="muted">Answer each question based on your health and habits. This simple self-check is for education only and is not a validated clinical risk score or diagnosis.</p>
@@ -511,7 +544,9 @@
         </ul>
         <p class="muted">Seek urgent medical help for severe or new chest pain, trouble breathing, fainting, or other sudden concerning symptoms.</p>
       </section>
-      <section class="record-wide" aria-labelledby="health-link-heading">
+        </div>
+      </div>
+      <section class="record-wide" id="share" aria-labelledby="health-link-heading">
         <h2 id="health-link-heading">SMART Health Link</h2>
         <p class="muted">Creates an encrypted International Patient Summary that you can scan or copy.</p>
         <p><button id="share" type="button">Create health link</button></p>
