@@ -1,7 +1,7 @@
 # HeartWise — SMART on FHIR Heart Health App
 
 **Live app:** (https://acaprice12.github.io/Smart-App/launch.html)  
-**Repository:** [ACaprice12/Smart-App](https://github.com/ACaprice12/Smart-App)
+**Repository:** https://github.com/ACaprice12/Smart-App)
 
 HeartWise is a patient-facing SMART on FHIR application that helps patients review heart-health information already recorded in their electronic health record, understand selected measurements, and prepare to discuss prevention with a healthcare professional.
 
