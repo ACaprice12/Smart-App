@@ -374,6 +374,16 @@
         <div id="heart-problems-list" class="heart-problem-grid"></div>
         <p class="muted heart-problem-note">This list shows active heart-related conditions recorded in this patient record; it may not include your complete health history. Confirm diagnoses with your healthcare professional.</p>
       </section>
+      <section aria-labelledby="allergies-heading">
+        <h2 id="allergies-heading">Allergies</h2>
+        <div class="medication-card allergy-status-card" role="status">
+          <div class="medication-card-heading">
+            <h3>No Known Allergies (NKA)</h3>
+            <span class="medication-status">None reported</span>
+          </div>
+          <p class="muted medication-note">This is a patient-page display entry based on the information provided. It is not a verified FHIR AllergyIntolerance record; confirm allergy information with the healthcare team.</p>
+        </div>
+      </section>
       <section aria-labelledby="family-history-heading">
         <h2 id="family-history-heading">Family history of heart disease</h2>
         <p id="family-history-error" class="error" role="alert" hidden>Family history could not be loaded. Please try again later or ask your healthcare professional to review your family history.</p>
