@@ -26,6 +26,17 @@ HeartWise is intended for patients who want a more understandable view of select
 
 The self-assessment is an educational checklist, not a validated clinical risk calculator or diagnosis.
 
+### Launch instructions
+
+1. Open the [HeartWise sign-in page](https://acaprice12.github.io/Smart-App/launch.html).
+2. HeartWise redirects you to the SMART Health IT R4 sandbox, where you can select a synthetic patient for the demonstration.
+3. Continue through the sandbox launch/authorization screen and authorize HeartWise to access the requested patient data.
+4. After authorization, the sandbox redirects you to the HeartWise app at `index.html`.
+5. Review the patient's heart-health summary, including the available conditions, family history, active medication requests, and recent measurements.
+6. To try the sharing workflow, use **Create health link** to generate the IPS SMART Health Link and QR code.
+
+**Important:** Use synthetic sandbox patients only. The information shown depends on the records available for the patient selected and the permissions granted by the sandbox. If a section says information is not recorded or could not be loaded, that does not establish that the patient has no such history.
+
 ## 2. Application files and technology
 
 | File | Purpose |
