@@ -329,6 +329,104 @@
       #record:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 0; }
       .patient-overview { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     }
+
+    /* Stable patient dashboard layout: one full-width page column. */
+    #record:not([hidden]) {
+      display: block;
+      width: 100%;
+    }
+    #record > * {
+      width: 100%;
+      min-width: 0;
+    }
+    #record > section,
+    #record > .dashboard-group {
+      margin: 0 0 1.25rem;
+    }
+    .patient-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0 0 1.25rem;
+      padding: 0.75rem;
+      border: 1px solid #d9e0e7;
+      border-radius: 0.75rem;
+      background: #fff;
+    }
+    .patient-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.5rem;
+      padding: 0.45rem 0.8rem;
+      border: 1px solid #cfe3e0;
+      border-radius: 999px;
+      background: #f0fdfa;
+      color: #115e59;
+      font-size: 0.92rem;
+      font-weight: 650;
+      text-decoration: none;
+    }
+    .patient-nav a:hover,
+    .patient-nav a:focus-visible {
+      background: #d7f3ed;
+    }
+    .dashboard-group {
+      min-width: 0;
+      padding: 1.25rem;
+      border: 1px solid #d9e0e7;
+      border-radius: 0.9rem;
+      background: #f5f8fa;
+    }
+    .dashboard-group-heading {
+      margin: 0 0 1rem;
+      padding: 0 0 0.85rem;
+      border-bottom: 1px solid #dce5e9;
+    }
+    .dashboard-group-heading h2 {
+      margin: 0 0 0.35rem;
+      color: #173b43;
+      font-size: 1.3rem;
+    }
+    .dashboard-group-heading p:last-child {
+      margin: 0;
+      color: #52636d;
+    }
+    .section-kicker {
+      margin: 0 0 0.3rem;
+      color: #0f766e;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+    .dashboard-group-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 1rem;
+    }
+    .dashboard-group-grid > section {
+      min-width: 0;
+      margin: 0;
+      height: 100%;
+    }
+    .dashboard-group-grid.tools-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    #results-grid {
+      min-width: 0;
+    }
+    @media (max-width: 52rem) {
+      .dashboard-group-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .dashboard-group {
+        padding: 1rem;
+      }
+      .patient-nav {
+        gap: 0.4rem;
+      }
+    }
   </style>
 </head>
 <body>
@@ -439,7 +537,7 @@
         <p id="loading" class="status" role="status">Loading your results…</p>
         <p id="results-error" class="error" role="alert" hidden>Some results could not be loaded. Please try again later or confirm your results with your healthcare professional.</p>
         <p id="empty-state" class="muted" hidden>The sandbox patient has no matching observations.</p>
-        <div id="results" class="results" aria-live="polite">
+        <div id="results-grid" class="results" aria-live="polite">
           <div class="result-row"><div class="result-label">Height</div><div class="result-value" id="height-value">Not recorded</div><div class="result-date" id="height-date"></div></div>
           <div class="result-row"><div class="result-label">Weight</div><div class="result-value" id="weight-value">Not recorded</div><div class="result-date" id="weight-date"></div></div>
           <div class="result-row"><div class="result-label">Blood pressure</div><div class="result-value" id="blood-pressure-value">Not recorded</div><div class="result-date" id="blood-pressure-date"></div></div>
