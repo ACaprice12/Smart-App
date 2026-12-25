@@ -391,6 +391,13 @@
         </div>
         <p class="muted medication-note">Only requests marked active in the patient record are shown. This may not be a complete or current list of medicines being taken; confirm medications with your healthcare professional.</p>
       </section>
+      <section aria-labelledby="immunizations-heading">
+        <h2 id="immunizations-heading">Immunizations</h2>
+        <p id="immunizations-error" class="error" role="alert" hidden>Immunization records could not be loaded. Please try again later or confirm the vaccination history with a healthcare professional.</p>
+        <p id="immunizations-empty" class="muted" hidden>No immunization records are listed in this patient record.</p>
+        <div id="immunizations-list" class="medication-grid" aria-live="polite"></div>
+        <p class="muted medication-note">This section displays immunizations recorded in this patient record. It may not represent a complete vaccination history.</p>
+      </section>
       <section class="record-wide" aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
         <p id="loading" class="status" role="status">Loading your results…</p>
@@ -513,6 +520,7 @@
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
     var medicationLoadFailed = false;
+    var immunizationLoadFailed = false;
     var conditionLoadFailed = false;
     var familyHistoryLoadFailed = false;
     var observationSearchFailed = false;
@@ -527,6 +535,7 @@
             renderHeartProblems(data.problems);
             renderFamilyHistory(data.familyHistory);
             renderMedications(data.medications);
+            renderImmunizations(data.immunizations);
             return loadObservations(client, patient.id, data.problems);
           });
         });
@@ -939,6 +948,55 @@
       return condition.recordedDate || "";
     }
 
+    function renderImmunizations(immunizations) {
+      var list = document.getElementById("immunizations-list");
+      var records = Array.isArray(immunizations) ? immunizations.slice() : [];
+
+      records.sort(function (a, b) {
+        var dateA = a.occurrenceDateTime || (a.occurrencePeriod && a.occurrencePeriod.start) || "";
+        var dateB = b.occurrenceDateTime || (b.occurrencePeriod && b.occurrencePeriod.start) || "";
+        return new Date(dateB || 0) - new Date(dateA || 0);
+      });
+
+      list.innerHTML = "";
+      document.getElementById("immunizations-error").hidden = !immunizationLoadFailed;
+      document.getElementById("immunizations-empty").hidden =
+        immunizationLoadFailed || records.length > 0;
+
+      records.forEach(function (vaccine) {
+        var card = document.createElement("article");
+        card.className = "medication-card";
+
+        var heading = document.createElement("div");
+        heading.className = "medication-card-heading";
+
+        var name = document.createElement("h4");
+        name.textContent = codeText(vaccine.vaccineCode) || "Vaccine name not recorded";
+
+        var status = document.createElement("span");
+        status.className = "medication-status";
+        status.textContent = vaccine.status
+          ? vaccine.status.charAt(0).toUpperCase() + vaccine.status.slice(1)
+          : "Status not recorded";
+
+        heading.appendChild(name);
+        heading.appendChild(status);
+        card.appendChild(heading);
+
+        var details = document.createElement("dl");
+        details.className = "medication-details";
+        var date = vaccine.occurrenceDateTime ||
+          (vaccine.occurrencePeriod && vaccine.occurrencePeriod.start);
+
+        if (date) {
+          appendMedicationDetail(details, "Date administered", formatDisplayDate(date));
+        }
+
+        card.appendChild(details);
+        list.appendChild(card);
+      });
+    }
+
     function renderMedications(medications) {
       var activeGroup = document.getElementById("active-medications");
       var activeGrid = activeGroup.querySelector(".medication-grid");
@@ -1051,7 +1109,9 @@
         search(client, "MedicationRequest", patientId, function () {
   medicationLoadFailed = true;
 }, 100),
-        search(client, "Immunization", patientId),
+        search(client, "Immunization", patientId, function () {
+          immunizationLoadFailed = true;
+        }, 100),
         searchPatientObservations(client, patientId),
         search(client, "FamilyMemberHistory", patientId, function () { familyHistoryLoadFailed = true; })
       ]).then(function (rows) {
