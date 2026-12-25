@@ -28,13 +28,29 @@ The self-assessment is an educational checklist, not a validated clinical risk c
 
 ### Launch instructions
 
-1. Open the [HeartWise sign-in page](https://acaprice12.github.io/Smart-App/launch.html).
-2. HeartWise redirects you to the SMART Health IT R4 sandbox, where you can select a synthetic patient for the demonstration.
-3. Continue through the sandbox launch/authorization screen and authorize HeartWise to access the requested patient data.
-4. After authorization, the sandbox redirects you to the HeartWise app at `index.html`.
-5. Review the patient's heart-health summary, including the available conditions, family history, active medication requests, and recent measurements.
-6. To try the sharing workflow, use **Create health link** to generate the IPS SMART Health Link and QR code.
-7. When you are finished, select **Sign out** at the bottom of the HeartWise page. This clears the app's session storage and returns you to the start page.
+Use the following steps to launch and demonstrate HeartWise.
+
+1. **First URL to open:** Open the published HeartWise launch page: [https://acaprice12.github.io/Smart-App/launch.html](https://acaprice12.github.io/Smart-App/launch.html). This is the starting URL; do not open `index.html` directly because the app needs to complete SMART authorization first.
+2. **Sandbox/launcher:** HeartWise automatically redirects to the **SMART Health IT FHIR R4 sandbox** at [https://launch.smarthealthit.org/](https://launch.smarthealthit.org/). Use the sandbox screen that opens from the HeartWise launch page and select a synthetic patient.
+3. **Launch mode:** The app is configured for a **standalone patient launch**. The patient starts HeartWise independently, selects a patient in the sandbox, and authorizes the app. This is not an EHR-embedded launch.
+4. **Public configuration values/settings:** No values need to be entered manually by the reviewer. They are configured in the public `launch.html` file:
+   - FHIR version/server: SMART Health IT **R4**; the `iss` value (`sandboxIss`) is generated from the simulator launch options.
+   - Client ID: `my_web_app`.
+   - Redirect URI: `index.html` (the browser returns to the app's published GitHub Pages URL).
+   - Requested scopes: `launch/patient`, `openid`, `fhirUser`, and patient read scopes for `Patient`, `AllergyIntolerance`, `Condition`, `MedicationRequest`, `Immunization`, `Observation`, and `FamilyMemberHistory`.
+   - The app requests read access only; there are no write scopes or client secret to enter.
+5. **Follow these steps in order:**
+   1. Open the HeartWise launch URL in step 1.
+   2. Wait for the redirect to the SMART Health IT R4 sandbox.
+   3. Select a synthetic patient in the sandbox.
+   4. Continue through the sandbox authorization screen and authorize the requested access.
+   5. Wait for the sandbox to redirect back to HeartWise at `index.html`.
+   6. Review the patient summary, including demographics, recorded heart-related conditions, family history, active medication requests, recent measurements/results, and educational content.
+   7. Optionally select **Create health link** to generate the encrypted IPS SMART Health Link and QR code.
+   8. When finished, select **Sign out** at the bottom of the HeartWise page. This clears the app's session storage and returns to the start page.
+6. **What a successful launch should show:** The HeartWise page should load without an authorization error and display the selected patient's name and demographic information. The page should then show the available heart-health sections and recent results for that patient. Some sections may say that information is not recorded if the synthetic patient does not have those resources; this is not necessarily a launch failure. The **Create health link** feature should be available after the patient summary has loaded.
+
+**Important:** Use synthetic sandbox patients only. The information shown depends on the patient selected and the permissions granted by the sandbox. A missing or unavailable record does not establish that the patient has no such history.
 
 
 ## 2. Application files and technology
